@@ -53,6 +53,7 @@ export async function loadHubData(): Promise<HubData> {
   return {
     ...initial,
     ...manual,
+    studentName: parsed.studentName,
     theme: manual.themePreferenceSet ? manual.theme ?? initial.theme : "dark",
     themePreferenceSet: manual.themePreferenceSet ?? false,
     captures,
@@ -75,6 +76,10 @@ export async function loadHubData(): Promise<HubData> {
         : announcement)
       .filter((announcement) => announcement.title.trim())
       .filter((announcement) => !isReadMoreSummary(announcement)),
+    events: mergeById(
+      (manual.events ?? initial.events).filter((event) => event.origin !== "synced"),
+      parsed.events,
+    ),
   };
 }
 

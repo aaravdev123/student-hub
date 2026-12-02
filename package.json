@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "package:extension": "npm run build && cd dist && zip -r -X ../student-hub-extension.zip . -x 'student-hub-extension.zip' && cd .. && cp student-hub-extension.zip public/student-hub-extension.zip && cp student-hub-extension.zip dist/student-hub-extension.zip",
     "test": "vitest run",
+    "assistant:api": ".venv/bin/python -m student_notice_assistant.api",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -15,9 +17,9 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@types/node": "^22.10.2",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
-    "@types/node": "^22.10.2",
     "@vitejs/plugin-react": "^6.3.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",

@@ -2,7 +2,7 @@ import type { MessageCategory } from "../types";
 
 export function classifyMessage(text: string): MessageCategory {
   const content = text.toLowerCase();
-  if (/\b(test|exam|examination|assessment|quiz)\b/.test(content)) return "Exam";
+  if (/\b(test|exam|examination|assessment|quiz|sea|sa\s*[- ]?\s*[12]|reviews?)\b/.test(content)) return "Exam";
   if (/\b(homework|assignment|submit|due date|complete exercise)\b/.test(content)) return "Homework";
   if (/\b(project|exhibition|activity|comparative study|presentation)\b/.test(content)) return "Project";
   if (/\b(uploaded|e-cont|e-content|reference material|notes|study material)\b/.test(content)) {

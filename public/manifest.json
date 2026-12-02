@@ -4,12 +4,30 @@
   "version": "0.1.0",
   "description": "Locally organize visible School Canvas homework, messages, and notices.",
   "permissions": ["alarms", "storage", "tabs"],
-  "host_permissions": ["https://student.schoolcanvas.com/*"],
+  "host_permissions": [
+    "https://student.schoolcanvas.com/*",
+    "http://127.0.0.1:8765/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http://127.0.0.1:8765"
+  },
+  "icons": {
+    "16": "student-hub-16.png",
+    "32": "student-hub-32.png",
+    "48": "student-hub-48.png",
+    "128": "student-hub-128.png"
+  },
   "background": {
     "service_worker": "extension/background.js"
   },
   "action": {
-    "default_title": "Open Student Hub"
+    "default_title": "Open Student Hub",
+    "default_icon": {
+      "16": "student-hub-16.png",
+      "32": "student-hub-32.png",
+      "48": "student-hub-48.png",
+      "128": "student-hub-128.png"
+    }
   },
   "content_scripts": [
     {

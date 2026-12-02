@@ -1,0 +1,8 @@
+sentence-transformers>=3.0,<6.0
+transformers>=4.45,<5.0
+torch>=2.2
+numpy>=1.24,<3.0
+huggingface-hub>=0.25,<1.0
+llama-cpp-python>=0.3.8,<1.0
+fastapi>=0.110,<1.0
+uvicorn>=0.27,<1.0

@@ -138,7 +138,54 @@ const structuredNoticeCapture: PageCapture = {
   ],
 };
 
+const academicCalendarCapture: PageCapture = {
+  url: "https://student.schoolcanvas.com/User/Student/AcademicCalendar",
+  title: "/User/Student/AcademicCalendar",
+  capturedAt: "2026-12-01T08:00:00.000Z",
+  links: [],
+  text: "",
+  academicCalendarItems: [
+    { date: "01/12/2026", title: "PREBOARD 1 FOR GRADE 12" },
+    { date: "02/12/2026", title: "NA" },
+    { date: "03/12/2026", title: "REVIEW 2 FOR 9,10 &11" },
+    { date: "05/12/2026", title: "RESONART GRADES 1-5" },
+    { date: "10/12/2026", title: "IMO GRADE 1 TO 12" },
+    { date: "12/12/2026", title: "HOLIDAY" },
+    { date: "12/12/2026", title: "DAY HIKE FOR GRADE 7" },
+    { date: "24/12/2026", title: "CHRISTMAS VACATIONS" },
+    { date: "31/02/2026", title: "Invalid date row" },
+  ],
+};
+
+const attendanceCapture: PageCapture = {
+  url: "https://student.schoolcanvas.com/User/Student/AttendanceReport",
+  title: "/User/Student/AttendanceReport",
+  capturedAt: "2026-12-01T15:43:46.426Z",
+  links: [],
+  text: "",
+  attendanceItems: [
+    { month: "Apr", day: 5, status: "Present" },
+    { month: "Jun", day: 11, status: "Absent" },
+    { month: "Dec", day: 1, status: "Present" },
+    { month: "Jan", day: 5, status: "Absent" },
+    { month: "Feb", day: 30, status: "Absent" },
+  ],
+};
+
 describe("visible School Canvas extraction", () => {
+  it("uses the student name captured from the signed-in portal home page", () => {
+    const result = parseCaptures([{
+      url: "https://student.schoolcanvas.com/",
+      title: "",
+      capturedAt: "2026-12-01T08:00:00.000Z",
+      text: "",
+      links: [],
+      studentName: "Example Student",
+    }]);
+
+    expect(result.studentName).toBe("Example Student");
+  });
+
   it("removes saved sample homework, messages, and notices", () => {
     const records = [
       { id: "sample-task", origin: "sample" },
@@ -179,11 +226,28 @@ describe("visible School Canvas extraction", () => {
     expect(result.assignments[2].description).toContain("Q4, 5 and 6");
   });
 
+  it("keeps a long homework instruction out of the assignment title", () => {
+    const instruction =
+      "For all the above questions, write numbers given in the question before writing their answers.";
+    const result = parseCaptures([{
+      url: "https://student.schoolcanvas.com/User/Student/Homework",
+      title: "Homework",
+      capturedAt: "2026-06-01T12:00:00.000Z",
+      links: [],
+      text: `Mathematics : Exercise 1A Q4 and 5 All parts Exercise 1B Q1 All parts ${instruction}\n| Due Date : 03/06/2026`,
+    }]);
+
+    expect(result.assignments).toHaveLength(1);
+    expect(result.assignments[0].title).toBe("Exercise 1A Q4 and 5 All parts Exercise 1B Q1 All parts");
+    expect(result.assignments[0].description).toContain(instruction);
+    expect(result.assignments[0].instructions).toContain(instruction);
+  });
+
   it("extracts message dates and classifies study-material notices without inventing read state", () => {
     const result = parseCaptures([messagesCapture]);
     expect(result.messages).toHaveLength(2);
     expect(result.messages[0]).toMatchObject({
-      teacher: "Mamata H Barki",
+      teacher: "Mamata H Barki Kaddaya",
       subject: "Kannada",
       content: expect.stringContaining("Kaalagalu notes"),
       category: "Study material",
@@ -205,6 +269,82 @@ describe("visible School Canvas extraction", () => {
       postedAt: "2026-11-20T14:21:49",
       content: expect.stringContaining("non-working day"),
     });
+  });
+
+  it("extracts dated academic calendar events and classifies them for the calendar", () => {
+    const result = parseCaptures([academicCalendarCapture]);
+    expect(result.events).toHaveLength(7);
+    expect(result.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        title: "PREBOARD 1 FOR GRADE 12",
+        date: "2026-12-01",
+        category: "Exam",
+        origin: "synced",
+      }),
+      expect.objectContaining({
+        title: "RESONART GRADES 1-5",
+        date: "2026-12-05",
+        category: "Project",
+      }),
+      expect.objectContaining({
+        title: "HOLIDAY",
+        date: "2026-12-12",
+        category: "Holiday",
+      }),
+      expect.objectContaining({
+        title: "DAY HIKE FOR GRADE 7",
+        date: "2026-12-12",
+        category: "Project",
+      }),
+      expect.objectContaining({
+        title: "CHRISTMAS VACATIONS",
+        date: "2026-12-24",
+        category: "Vacation",
+      }),
+    ]));
+  });
+
+  it("maps present and absent marks to valid dates in the captured academic year", () => {
+    const result = parseCaptures([attendanceCapture]);
+
+    expect(result.events).toHaveLength(4);
+    expect(result.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        date: "2026-04-05",
+        title: "Present",
+        category: "Attendance",
+        attendanceStatus: "Present",
+        origin: "synced",
+      }),
+      expect.objectContaining({
+        date: "2026-06-11",
+        title: "Absent",
+        attendanceStatus: "Absent",
+      }),
+      expect.objectContaining({
+        date: "2026-12-01",
+        attendanceStatus: "Present",
+      }),
+      expect.objectContaining({
+        date: "2027-01-05",
+        attendanceStatus: "Absent",
+      }),
+    ]));
+  });
+
+  it("recovers attendance marks from the visible table text when structured cells are unavailable", () => {
+    const result = parseCaptures([{
+      ...attendanceCapture,
+      attendanceItems: undefined,
+      text: "Month\t1\t2\t3\nApr\tPR\t-\tAB\nMay\tAB\tSU\tPR",
+    }]);
+
+    expect(result.events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ date: "2026-04-01", attendanceStatus: "Present" }),
+      expect.objectContaining({ date: "2026-04-03", attendanceStatus: "Absent" }),
+      expect.objectContaining({ date: "2026-05-01", attendanceStatus: "Absent" }),
+      expect.objectContaining({ date: "2026-05-03", attendanceStatus: "Present" }),
+    ]));
   });
 
   it("accepts a structured notice even when the capture URL and title are generic", () => {
@@ -417,6 +557,25 @@ Real notice text`);
     });
     expect(result.messages[1].teacher).toBeUndefined();
     expect(result.messages[1].subject).toBeUndefined();
+  });
+
+  it("recognizes unfamiliar teachers from attached theatre, counseling, and faculty subjects", () => {
+    const result = parseCaptures([{
+      ...structuredMessagesCapture,
+      messageItems: [
+        { teacher: "Aanya Rao Theatre", content: "Rehearsal is after school." },
+        { teacher: "Nikhil Das Counseling", content: "Counseling session moved to Friday." },
+        { teacher: "Kavita Menon Faculty", content: "Faculty meeting notice." },
+        { teacher: "Rina Paul Robotics", subject: "Robotics", content: "Robotics club meets Friday." },
+      ],
+    }]);
+
+    expect(result.messages.map(({ teacher, subject }) => ({ teacher, subject }))).toEqual([
+      { teacher: "Aanya Rao", subject: "Theatre" },
+      { teacher: "Nikhil Das", subject: "Counseling" },
+      { teacher: "Kavita Menon", subject: "Faculty" },
+      { teacher: "Rina Paul", subject: "Robotics" },
+    ]);
   });
 
   it("keeps student replies interleaved in the teacher thread they came from", () => {

@@ -8,6 +8,8 @@ const KNOWN_PATHS = [
   "/User/Student/ReceivedSms",
   "/User/Student/NoticeBoard",
   "/User/Student/HomeWork",
+  "/User/Student/AcademicCalendar",
+  "/User/Student/AttendanceReport",
 ];
 const PAGINATION_LINK = /^(next|more|older|newer|page\s*\d+|»|›)$/i;
 const SUPPORTED_PATHS = [
@@ -17,6 +19,8 @@ const SUPPORTED_PATHS = [
   /^\/user\/student\/noticeboard\/?$/i,
   /^\/user\/student\/noticedetails\/?$/i,
   /^\/user\/student\/homework\/?$/i,
+  /^\/user\/student\/academiccalendar\/?$/i,
+  /^\/user\/student\/attendancereport\/?$/i,
 ];
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -116,7 +120,10 @@ async function acceptPage(capture, tabId) {
   }
 
   if (isAcademicPage(capture)) await storeCapture(capture);
-  const pagination = (capture.links || [])
+  const isAcademicCalendarPage = /\/user\/student\/academiccalendar\/?$/i.test(
+    new URL(capture.url).pathname,
+  );
+  const pagination = (isAcademicCalendarPage ? [] : capture.links || [])
     .filter((link) =>
       PAGINATION_LINK.test(link.text.trim()) ||
       /aria-label=.?(next|more)/i.test(link.ariaLabel),
@@ -205,15 +212,22 @@ function isSupportedAcademicPath(value) {
 }
 
 function isAcademicPage(capture) {
-  return isSupportedAcademicPath(capture.url);
+  try {
+    const url = new URL(capture.url, ROOT);
+    return isSupportedAcademicPath(capture.url) ||
+      (url.origin === new URL(ROOT).origin && url.pathname === "/" && Boolean(capture.studentName));
+  } catch {
+    return false;
+  }
 }
 
 async function storeCapture(capture) {
   const result = await chrome.storage.local.get(CAPTURES_KEY);
   const captures = Array.isArray(result[CAPTURES_KEY]) ? result[CAPTURES_KEY] : [];
-  const isReplaceableCapture = /\/user\/student\/(?:receivedsms|noticeboard|noticedetails|twcmessages|twcmessagedetails)\/?$/i.test(
-    new URL(capture.url).pathname,
-  );
+  const captureUrl = new URL(capture.url);
+  const isStudentHomeCapture = captureUrl.pathname === "/" && Boolean(capture.studentName);
+  const isReplaceableCapture = isStudentHomeCapture ||
+    /\/user\/student\/(?:receivedsms|noticeboard|noticedetails|twcmessages|twcmessagedetails|academiccalendar|attendancereport)\/?$/i.test(captureUrl.pathname);
   if (isReplaceableCapture) {
     const existingIndex = captures.findIndex((item) => item.url === capture.url);
     if (existingIndex >= 0) {
@@ -228,7 +242,10 @@ async function storeCapture(capture) {
     homeworkItems: item.homeworkItems ?? [],
     messageItems: item.messageItems ?? [],
     announcementItems: item.announcementItems ?? [],
+    academicCalendarItems: item.academicCalendarItems ?? [],
+    attendanceItems: item.attendanceItems ?? [],
     noticeDiagnostics: item.noticeDiagnostics ?? null,
+    studentName: item.studentName ?? null,
   });
   const key = fingerprint(capture);
   if (!captures.some((item) => fingerprint(item) === key)) {

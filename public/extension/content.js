@@ -3,14 +3,19 @@ const PAGE_CAPTURED = "STUDENT_HUB_PAGE_CAPTURED";
 const SUBJECTS = [
   "Computer Science", "Social Science", "Mathematics", "Geography", "Kannada",
   "Science", "English", "Hindi", "French", "Physics", "Chemistry", "Biology",
-  "History", "Sanskrit",
+  "History", "Sanskrit", "Social Emotional Learning", "Career Counselling",
+  "Career Counseling", "Physical Education", "Student Support", "Career Guidance",
+  "Life Skills", "Counselling", "Counseling", "Theatre", "Theater", "Faculty",
+  "Wellbeing", "Wellness", "Library", "Sports", "Drama", "Music", "Dance", "Art",
 ];
-const RELEVANT_LINK = /homework|home\s*work|assignment|diary|message|announcement|notice/i;
+const RELEVANT_LINK = /homework|home\s*work|assignment|diary|message|announcement|notice|calendar|attendance/i;
 const PAGINATION_LINK = /^(next|more|older|newer|page\s*\d+|»|›)$/i;
 const HOMEWORK_PATH = /\/user\/student\/homework\/?$/i;
 const MESSAGES_PATH = /\/user\/student\/twcmessages\/?$/i;
 const MESSAGE_DETAIL_PATH = /\/user\/student\/twcmessagedetails\/?$/i;
 const NOTICE_DETAIL_PATH = /\/user\/student\/noticedetails\/?$/i;
+const ACADEMIC_CALENDAR_PATH = /\/user\/student\/academiccalendar\/?$/i;
+const ATTENDANCE_PATH = /\/user\/student\/attendancereport\/?$/i;
 
 function pageLinks() {
   const anchors = Array.from(document.querySelectorAll("a[href]"));
@@ -62,9 +67,23 @@ function dateFromText(value) {
   return value.match(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/)?.[0];
 }
 
+function extractStudentName() {
+  const welcomeText = document.querySelector("h3.wmsg")?.innerText || "";
+  const welcomeLines = welcomeText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const welcomeIndex = welcomeLines.findIndex((line) => /^Welcome!?$/i.test(line));
+  if (welcomeIndex >= 0) {
+    const candidate = welcomeLines.slice(welcomeIndex + 1).find((line) =>
+      !/^Good (?:morning|afternoon|evening)\b/i.test(line),
+    );
+    if (candidate) return candidate.replace(/[\s,]+$/, "").trim();
+  }
+
+  return document.title.match(/^(.+?)\s+-\s+.+?\s+-\s+Student Panel\b/i)?.[1]?.trim();
+}
+
 function parseMessageHeader(value) {
   const header = (value || "").replace(/\s+/g, " ").trim();
-  const subject = SUBJECTS.find((candidate) =>
+  const subject = [...SUBJECTS].sort((a, b) => b.length - a.length).find((candidate) =>
     new RegExp(`\\b${candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(header),
   );
   const name = subject
@@ -74,9 +93,7 @@ function parseMessageHeader(value) {
   if (/^pooja\s+sahini$/i.test(name)) {
     teacher = "Pooja Sahni";
   }
-  const knownTeacher = ["Mamata H Barki", "Pooja Sahni", "Anu S Nair", "Shabnam Sharma", "Niranjani S"]
-    .find((known) => known.toLowerCase() === teacher?.toLowerCase());
-  return { sender: name || undefined, teacher: knownTeacher || teacher, subject };
+  return { sender: name || undefined, teacher, subject };
 }
 
 function extractHomeworkItems() {
@@ -188,6 +205,48 @@ function extractAnnouncementItems() {
   });
 }
 
+function extractAcademicCalendarItems() {
+  return Array.from(document.querySelectorAll("#myDataTable tbody tr")).flatMap((row) => {
+    const cells = row.querySelectorAll("td");
+    const date = cells[0]?.textContent?.trim() || "";
+    const eventText = cells[2]?.textContent || "";
+    const titles = eventText.split("|").map((title) => title.replace(/\s+/g, " ").trim());
+    if (!date) return [];
+    return titles
+      .filter((title) => title && !/^(?:na|no event)$/i.test(title))
+      .map((title) => ({ date, title }));
+  });
+}
+
+function extractAttendanceItems() {
+  const monthNames = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
+  return Array.from(document.querySelectorAll("#tblData tr")).flatMap((row) => {
+    const cells = row.querySelectorAll("th, td");
+    const month = cells[0]?.innerText?.match(monthNames)?.[0] ||
+      cells[0]?.textContent?.match(monthNames)?.[0];
+    if (!month) return [];
+    return Array.from(cells).slice(1, 32).flatMap((cell, index) => {
+      const cellText = [
+        cell.innerText,
+        cell.textContent,
+        cell.getAttribute("title"),
+        cell.getAttribute("aria-label"),
+        ...Array.from(cell.querySelectorAll("[title], [aria-label]")).flatMap((item) => [
+          item.getAttribute("title"),
+          item.getAttribute("aria-label"),
+        ]),
+      ].filter(Boolean).join(" ");
+      const code = cellText.match(/\b(PR|AB)\b/i)?.[1]?.toUpperCase();
+      if (code !== "PR" && code !== "AB") return [];
+      return [{
+        month,
+        day: index + 1,
+        status: code === "PR" ? "Present" : "Absent",
+      }];
+    });
+  });
+}
+
 function academicText(text, path) {
   const lines = text.split("\n");
   let firstRelevantLine = -1;
@@ -253,10 +312,11 @@ function capturePage() {
   const path = location.pathname.toLowerCase();
   const isRoot = path === "/";
   const bodyText = document.body?.innerText?.trim() || "";
-  const relevantPath = /twcmessages|twcmessagedetails|receivedsms|noticeboard|noticedetails|homework|assignment|diary/i.test(path);
+  const relevantPath = /twcmessages|twcmessagedetails|receivedsms|noticeboard|noticedetails|homework|assignment|diary|academiccalendar|attendancereport/i.test(path);
   const likelyHomework = /\bdue\s*date\s*[:|-]/i.test(bodyText);
   const requiresSignIn = hasVisibleLoginForm(bodyText);
   if (!isRoot && !relevantPath && !likelyHomework && !requiresSignIn) return;
+  const studentName = isRoot && !requiresSignIn ? extractStudentName() : undefined;
   const homeworkItems = !isRoot && !requiresSignIn && HOMEWORK_PATH.test(path)
     ? extractHomeworkItems()
     : undefined;
@@ -269,6 +329,15 @@ function capturePage() {
   const announcementItems = !isRoot && !requiresSignIn && /noticeboard|receivedsms|noticedetails/i.test(path)
     ? extractAnnouncementItems()
     : undefined;
+  const academicCalendarItems = !isRoot && !requiresSignIn && ACADEMIC_CALENDAR_PATH.test(path)
+    ? extractAcademicCalendarItems()
+    : undefined;
+  const attendanceItems = !isRoot && !requiresSignIn && ATTENDANCE_PATH.test(path)
+    ? extractAttendanceItems()
+    : undefined;
+  const attendanceText = !isRoot && ATTENDANCE_PATH.test(path)
+    ? document.querySelector("#tblData")?.innerText || bodyText
+    : "";
   const noticeDiagnostics = !isRoot && /noticeboard|noticedetails/i.test(path)
     ? {
         sectionCount: document.querySelectorAll(".bn").length,
@@ -289,7 +358,9 @@ function capturePage() {
           ).join("\n\n")
       : messageItems?.length
         ? ""
-        : academicText(bodyText, path);
+        : attendanceItems?.length
+          ? attendanceItems.map((item) => `${item.month} ${item.day}: ${item.status}`).join("\n")
+          : attendanceText || academicText(bodyText, path);
 
   chrome.runtime.sendMessage({
     type: PAGE_CAPTURED,
@@ -297,6 +368,7 @@ function capturePage() {
       url: sanitizeUrl(location.href),
       title: isRoot ? "" : location.pathname,
       capturedAt: new Date().toISOString(),
+      studentName,
       text: text.slice(0, 50000),
       links: isRoot || relevantPath ? pageLinks() : [],
       requiresSignIn,
@@ -304,6 +376,8 @@ function capturePage() {
       messageItems,
       messageThreadRefs,
       announcementItems,
+      academicCalendarItems,
+      attendanceItems,
       noticeDiagnostics,
     },
   });

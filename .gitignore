@@ -1,4 +1,5 @@
 node_modules/
 dist/
+/student-hub-extension.zip
 *.log
 .DS_Store

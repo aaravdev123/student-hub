@@ -1,6 +1,7 @@
 import type {
   Announcement,
   Assignment,
+  CalendarEvent,
   PageCapture,
   TeacherMessage,
 } from "../types";
@@ -21,13 +22,26 @@ const SUBJECTS = [
   "Biology",
   "History",
   "Sanskrit",
-];
-const KNOWN_TEACHERS = [
-  "Mamata H Barki",
-  "Pooja Sahni",
-  "Anu S Nair",
-  "Shabnam Sharma",
-  "Niranjani S",
+  "Social Emotional Learning",
+  "Career Counselling",
+  "Career Counseling",
+  "Physical Education",
+  "Student Support",
+  "Career Guidance",
+  "Life Skills",
+  "Counselling",
+  "Counseling",
+  "Theatre",
+  "Theater",
+  "Faculty",
+  "Wellbeing",
+  "Wellness",
+  "Library",
+  "Sports",
+  "Drama",
+  "Music",
+  "Dance",
+  "Art",
 ];
 
 const DATE_PATTERN = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/;
@@ -105,15 +119,13 @@ function noticeContentOnly(value: string): string {
 }
 
 function canonicalTeacherName(value: string): string {
-  const cleaned = value.replace(/\s+/g, " ").trim();
-  if (/^pooja\s+sahini\b/i.test(cleaned)) return "Pooja Sahni";
-  return KNOWN_TEACHERS.find((teacher) => cleaned.toLowerCase().startsWith(teacher.toLowerCase())) ?? cleaned;
+  return canonicalPersonName(value);
 }
 
 function canonicalPersonName(value: string): string {
   const cleaned = value.replace(/\s+/g, " ").trim();
   if (/^pooja\s+sahini$/i.test(cleaned)) return "Pooja Sahni";
-  return KNOWN_TEACHERS.find((teacher) => teacher.toLowerCase() === cleaned.toLowerCase()) ?? cleaned;
+  return cleaned;
 }
 
 function parseMessageIdentity(
@@ -121,12 +133,16 @@ function parseMessageIdentity(
   explicitSubject?: string,
 ): { sender?: string; teacher?: string; subject?: string } {
   const header = nameOrHeader?.replace(/\s+/g, " ").trim() ?? "";
-  const subject = SUBJECTS.find((candidate) =>
-    explicitSubject?.toLowerCase() === candidate.toLowerCase(),
-  ) ?? SUBJECTS.find((candidate) =>
-    new RegExp(`\\b${candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(header),
-  );
-  const personName = subject && !explicitSubject
+  const subject = explicitSubject?.trim() || [...SUBJECTS]
+    .sort((a, b) => b.length - a.length)
+    .find((candidate) =>
+      new RegExp(`\\b${candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i").test(header),
+    );
+  const hasSubjectSuffix = subject && new RegExp(
+    `\\b${subject.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`,
+    "i",
+  ).test(header);
+  const personName = hasSubjectSuffix
     ? header.slice(0, header.length - subject.length).replace(/[\s:|,-]+$/, "")
     : header;
   const sender = personName ? canonicalPersonName(personName) : undefined;
@@ -170,13 +186,18 @@ function findSubjectAndTitle(block: string): { subject: string; title: string } 
   );
   const titleLine = assignmentLine ?? inlineTitle;
   if (!titleLine) return null;
-  const title = titleLine
+  const title = assignmentTitleOnly(titleLine
     .replace(new RegExp(`^${subject.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:|-]?\\s*`, "i"), "")
+    .replace(/\s*\|\s*due\s*date.*$/i, ""));
+  return title ? { subject, title } : null;
+}
+
+function assignmentTitleOnly(value: string): string {
+  return value
     .replace(/\s*(?:topic|instructions)\s*:.*/i, "")
-    .replace(/\s*\|\s*due\s*date.*$/i, "")
+    .replace(/\s+\b(?:for (?:all )?(?:the )?above questions|do it in|write (?:the )?numbers given)\b.*$/i, "")
     .replace(/[\s|:.-]+$/, "")
     .trim();
-  return title ? { subject, title } : null;
 }
 
 function findTitle(subject: string, description: string): string {
@@ -189,10 +210,7 @@ function findTitle(subject: string, description: string): string {
   ) ?? candidates.find((line) =>
     /\b(exercise|activity|project|assignment|comparative study|worksheet)\b/i.test(line),
   );
-  const title = (assignmentLine ?? candidates[0] ?? subject)
-    .replace(/\s*(?:topic|instructions)\s*:.*/i, "")
-    .replace(/[\s|:.-]+$/, "")
-    .trim();
+  const title = assignmentTitleOnly(assignmentLine ?? candidates[0] ?? subject);
   return title.length > 120 ? `${title.slice(0, 117)}...` : title;
 }
 
@@ -208,7 +226,7 @@ function extractStructuredAssignments(capture: PageCapture): Assignment[] {
       const instructionLines = description
         .split(/\n/)
         .map((line) => line.trim())
-        .filter((line) => /\b(do it|submit|present|presentation|notebook|chart paper|include|prepare|materials to be brought)\b/i.test(line));
+        .filter((line) => /\b(for (?:all )?(?:the )?above questions|write (?:the )?numbers given|do it|submit|present|presentation|notebook|chart paper|include|prepare|materials to be brought)\b/i.test(line));
       const sourceStatus = description.match(/\bstatus\s*:\s*(completed|submitted|pending|incomplete)\b/i)?.[1]?.toLowerCase();
       const teacher = description.match(/(?:teacher|assigned by)\s*:\s*([^\n|]+)/i)?.[1]?.trim();
       const title = findTitle(item.subject, description);
@@ -228,6 +246,111 @@ function extractStructuredAssignments(capture: PageCapture): Assignment[] {
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
+}
+
+function academicCalendarDate(value: string): string | undefined {
+  const isoMatch = value.match(/^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/);
+  const portalMatch = value.match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/);
+  const year = Number(isoMatch?.[1] ?? portalMatch?.[3]);
+  const month = Number(isoMatch?.[2] ?? portalMatch?.[2]);
+  const day = Number(isoMatch?.[3] ?? portalMatch?.[1]);
+  if (!isoMatch && !portalMatch) return undefined;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) return undefined;
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function academicCalendarCategory(title: string): CalendarEvent["category"] {
+  if (/\b(vacations?|school break|winter break|summer break)\b/i.test(title)) {
+    return "Vacation";
+  }
+  if (/\bholidays?\b/i.test(title)) return "Holiday";
+  if (/\b(exam|assessment|test|pre[- ]?board|review|mock|olympiad|imo|icso|sea|sa\s*[- ]?\s*[12])\b/i.test(title)) {
+    return "Exam";
+  }
+  if (/\b(project|activity|exhibition|festival|resonart|hike|competition)\b/i.test(title)) {
+    return "Project";
+  }
+  return "Announcement";
+}
+
+function extractAcademicCalendarEvents(capture: PageCapture): CalendarEvent[] {
+  if (!/\/user\/student\/academiccalendar\/?$/i.test(capturePathname(capture.url))) return [];
+  return (capture.academicCalendarItems ?? []).flatMap((item) => {
+    const date = academicCalendarDate(item.date);
+    const title = item.title.trim();
+    if (!date || !title || /^(?:na|no event)$/i.test(title)) return [];
+    return [{
+      id: stableId("school-calendar", `${date}|${title}`),
+      title,
+      date,
+      category: academicCalendarCategory(title),
+      origin: "synced" as const,
+    }];
+  });
+}
+
+const ATTENDANCE_MONTHS: Record<string, number> = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+  apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+  aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10,
+  october: 10, nov: 11, november: 11, dec: 12, december: 12,
+};
+
+function attendanceDate(monthName: string, day: number, capturedAt: string): string | undefined {
+  const month = ATTENDANCE_MONTHS[monthName.trim().toLowerCase()];
+  const capturedDate = new Date(capturedAt);
+  if (!month || !Number.isInteger(day) || Number.isNaN(capturedDate.getTime())) return undefined;
+  const captureYear = capturedDate.getFullYear();
+  const captureMonth = capturedDate.getMonth() + 1;
+  const academicYearStart = captureMonth >= 4 ? captureYear : captureYear - 1;
+  const year = month >= 4 ? academicYearStart : academicYearStart + 1;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return undefined;
+  }
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function attendanceItemsFromText(text: string): NonNullable<PageCapture["attendanceItems"]> {
+  const monthPattern = /^(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i;
+  return text.split(/\r?\n/).flatMap((line) => {
+    const cells = line.trim().split(/\s+/);
+    const month = cells[0]?.match(monthPattern)?.[0];
+    if (!month) return [];
+    return cells.slice(1, 32).flatMap((value, index) => {
+      const code = value.match(/\b(PR|AB)\b/i)?.[1]?.toUpperCase();
+      if (code !== "PR" && code !== "AB") return [];
+      return [{
+        month,
+        day: index + 1,
+        status: code === "PR" ? "Present" as const : "Absent" as const,
+      }];
+    });
+  });
+}
+
+function extractAttendanceEvents(capture: PageCapture): CalendarEvent[] {
+  if (!/\/user\/student\/attendancereport\/?$/i.test(capturePathname(capture.url))) return [];
+  const attendanceItems = capture.attendanceItems?.length
+    ? capture.attendanceItems
+    : attendanceItemsFromText(capture.text);
+  return attendanceItems.flatMap((item) => {
+    const date = attendanceDate(item.month, item.day, capture.capturedAt);
+    if (!date) return [];
+    return [{
+      id: stableId("attendance", date),
+      title: item.status,
+      date,
+      category: "Attendance" as const,
+      origin: "synced" as const,
+      attendanceStatus: item.status,
+    }];
+  });
 }
 
 function extractAssignments(capture: PageCapture): Assignment[] {
@@ -262,7 +385,7 @@ function extractAssignments(capture: PageCapture): Assignment[] {
     const instructionParts = block
       .split(/\n/)
       .map((line) => line.trim())
-      .filter((line) => /\b(do it|submit|present|presentation|notebook|chart paper|include|prepare)\b/i.test(line));
+      .filter((line) => /\b(for (?:all )?(?:the )?above questions|write (?:the )?numbers given|do it|submit|present|presentation|notebook|chart paper|include|prepare)\b/i.test(line));
     const teacher = block.match(/(?:teacher|assigned by)\s*:\s*([^\n|]+)/i)?.[1]?.trim();
     const sourceStatus = block.match(/\bstatus\s*:\s*(completed|submitted|pending|incomplete)\b/i)?.[1]?.toLowerCase();
     results.push({
@@ -411,14 +534,17 @@ function isMessageDetailCapture(urlValue: string): boolean {
 }
 
 export function parseCaptures(captures: PageCapture[]): {
+  studentName?: string;
   assignments: Assignment[];
   messages: TeacherMessage[];
   announcements: Announcement[];
+  events: CalendarEvent[];
   taskSuggestions: Array<{ message: TeacherMessage; suggested: boolean }>;
 } {
   const assignments = new Map<string, Assignment>();
   const messages = new Map<string, TeacherMessage>();
   const announcements = new Map<string, Announcement>();
+  const events = new Map<string, CalendarEvent>();
   const taskSuggestions: Array<{ message: TeacherMessage; suggested: boolean }> = [];
   const rawMessages = captures.map((capture) => ({
     capture,
@@ -506,11 +632,15 @@ export function parseCaptures(captures: PageCapture[]): {
   for (const capture of captures) {
     for (const item of extractAssignments(capture)) assignments.set(item.id, item);
     for (const item of extractAnnouncements(capture)) announcements.set(item.id, item);
+    for (const item of extractAcademicCalendarEvents(capture)) events.set(item.id, item);
+    for (const item of extractAttendanceEvents(capture)) events.set(item.id, item);
   }
   return {
+    studentName: [...captures].reverse().find((capture) => capture.studentName?.trim())?.studentName?.trim(),
     assignments: [...assignments.values()],
     messages: [...messages.values()],
     announcements: [...announcements.values()],
+    events: [...events.values()],
     taskSuggestions,
   };
 }

@@ -1,6 +1,6 @@
 import type { Announcement, Assignment, CalendarEvent, TeacherMessage } from "../types";
 
-export type CalendarEventType = "Homework" | "Project" | "Exam" | "Announcement" | "Personal";
+export type CalendarEventType = "Homework" | "Project" | "Exam" | "Announcement" | "Holiday" | "Vacation" | "Attendance" | "Personal";
 
 export interface DerivedCalendarEvent {
   id: string;
@@ -9,12 +9,14 @@ export interface DerivedCalendarEvent {
   type: CalendarEventType;
   subject?: string;
   details?: string;
-  source: "assignment" | "message" | "announcement" | "personal";
+  source: "assignment" | "message" | "announcement" | "personal" | "school" | "attendance";
   sourceLabel: string;
   postedAt?: string;
   assignmentId?: string;
   completed?: boolean;
   updatedFromPrevious?: boolean;
+  updateMessage?: TeacherMessage;
+  attendanceStatus?: "Present" | "Absent";
 }
 
 const SUBJECTS = [
@@ -32,6 +34,26 @@ const SUBJECTS = [
   "Biology",
   "History",
   "Sanskrit",
+  "Social Emotional Learning",
+  "Career Counselling",
+  "Career Counseling",
+  "Physical Education",
+  "Student Support",
+  "Career Guidance",
+  "Life Skills",
+  "Counselling",
+  "Counseling",
+  "Theatre",
+  "Theater",
+  "Faculty",
+  "Wellbeing",
+  "Wellness",
+  "Library",
+  "Sports",
+  "Drama",
+  "Music",
+  "Dance",
+  "Art",
 ];
 
 const MONTH_MAP: Record<string, number> = {
@@ -156,7 +178,7 @@ function detectSubject(text: string): string | undefined {
 }
 
 function detectEventType(text: string, fallback: CalendarEventType): CalendarEventType {
-  if (/\b(test|exam|examination|assessment|quiz|periodic test|unit test|half yearly|pre[- ]?board)\b/i.test(text)) {
+  if (/\b(test|exam|examination|assessment|quiz|periodic test|unit test|half yearly|pre[- ]?board|sea|sa\s*[- ]?\s*[12]|reviews?)\b/i.test(text)) {
     return "Exam";
   }
   if (/\b(project|exhibition|ebsb|comparative study|presentation)\b/i.test(text)) {
@@ -164,6 +186,10 @@ function detectEventType(text: string, fallback: CalendarEventType): CalendarEve
   }
   if (/\b(homework|home work|assignment|worksheet|complete exercise|due date|submission|submit\b.*\bby)\b/i.test(text)) {
     return "Homework";
+  }
+  if (/\b(vacations?|school break|winter break|summer break)\b/i.test(text)) return "Vacation";
+  if (/\bholidays?\b|\bnon-working day\b|\bschool (?:will remain )?closed\b/i.test(text)) {
+    return "Holiday";
   }
   return fallback;
 }
@@ -435,6 +461,7 @@ export function buildCalendarEvents({
         source: "message",
         sourceLabel: message.teacher ? `Message · ${message.teacher}` : "Teacher message",
         postedAt: message.postedAt,
+        updateMessage: message,
       });
     }
   }
@@ -457,7 +484,7 @@ export function buildCalendarEvents({
           subject: entry.subject,
           details: entry.details,
           source: "announcement",
-          sourceLabel: "Notice / Announcement",
+          sourceLabel: "School notice",
           postedAt: announcement.postedAt,
         });
       });
@@ -472,7 +499,7 @@ export function buildCalendarEvents({
         subject: fallbackSubject,
         details: announcement.content,
         source: "announcement",
-        sourceLabel: "Notice / Announcement",
+        sourceLabel: "School notice",
         postedAt: announcement.postedAt,
       });
     }
@@ -481,7 +508,21 @@ export function buildCalendarEvents({
   // Process chronologically from oldest to newest so newer messages/notices update or merge earlier ones.
   datedCommunications.sort((a, b) => (a.postedAt ?? "").localeCompare(b.postedAt ?? ""));
 
-  const merged: DerivedCalendarEvent[] = [...baseItems];
+  const schoolEvents: DerivedCalendarEvent[] = events
+    .filter((item) => item.origin === "synced")
+    .map((item) => {
+      const attendance = item.category === "Attendance";
+      return {
+        id: `${attendance ? "attendance" : "school"}:${item.id}`,
+        title: item.title,
+        date: item.date,
+        type: item.category,
+        source: attendance ? "attendance" : "school",
+        sourceLabel: attendance ? "School attendance" : "School calendar",
+        attendanceStatus: item.attendanceStatus,
+      };
+    });
+  const merged: DerivedCalendarEvent[] = [...baseItems, ...schoolEvents];
 
   for (const incoming of datedCommunications) {
     const matchIndex = merged.findIndex((existing) => eventsRepresentSameItem(existing, incoming));
@@ -494,6 +535,8 @@ export function buildCalendarEvents({
     const dateChanged = existing.date !== incoming.date;
     const isIncomingNewer = !existing.postedAt || (incoming.postedAt ?? "") >= existing.postedAt;
     if (!isIncomingNewer && !dateChanged) continue;
+    const isUpdate = dateChanged || hasUpdateKeyword(`${incoming.title} ${incoming.details ?? ""}`);
+    const baseSourceLabel = existing.sourceLabel.split(" · Updated via ")[0];
 
     merged[matchIndex] = {
       ...existing,
@@ -501,15 +544,19 @@ export function buildCalendarEvents({
       title: existing.source === "assignment" ? existing.title : incoming.title,
       details: incoming.details || existing.details,
       postedAt: incoming.postedAt ?? existing.postedAt,
-      sourceLabel:
-        existing.source === "assignment"
-          ? `${existing.sourceLabel} · Updated via ${incoming.source === "message" ? "message" : "notice"}`
-          : incoming.sourceLabel,
+      sourceLabel: existing.source === "assignment" || existing.source === "school"
+        ? isUpdate
+          ? `${baseSourceLabel} · Updated via ${incoming.source === "message" ? "message" : "notice"}`
+          : existing.sourceLabel
+        : incoming.sourceLabel,
       updatedFromPrevious: existing.updatedFromPrevious || dateChanged,
+      updateMessage: incoming.source === "message" && isUpdate
+        ? incoming.updateMessage
+        : existing.updateMessage,
     };
   }
 
-  for (const item of events) {
+  for (const item of events.filter((event) => event.origin !== "synced")) {
     merged.push({
       id: `personal:${item.id}`,
       title: item.title,
@@ -524,8 +571,11 @@ export function buildCalendarEvents({
     Exam: 0,
     Homework: 1,
     Project: 2,
-    Announcement: 3,
-    Personal: 4,
+    Holiday: 3,
+    Vacation: 4,
+    Announcement: 5,
+    Personal: 6,
+    Attendance: 7,
   };
 
   return merged

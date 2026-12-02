@@ -28,6 +28,19 @@ export interface Assignment {
   studentEdited?: boolean;
 }
 
+export interface AssistantQuerySpec {
+  intent: "homework" | "homework_and_notices" | "teacher_messages" | "messages_and_notices" | "announcements" | "calendar" | "school_schedule" | "report_card" | "unsupported" | "clarify";
+  time_range: "none" | "today" | "tomorrow" | "this_week" | "upcoming" | "current_term" | "overdue" | "all";
+  status: "pending" | "completed" | "all" | null;
+  subject: string | null;
+  teacher: string | null;
+  category: MessageCategory | null;
+  read_state: "read" | "unread" | "all" | null;
+  keywords: string[];
+  response_style: "list" | "summary" | "count";
+  clarification: string | null;
+}
+
 export interface TeacherMessage {
   id: string;
   sender?: string;
@@ -54,7 +67,9 @@ export interface CalendarEvent {
   id: string;
   title: string;
   date: string;
-  category: "Homework" | "Project" | "Exam" | "Announcement" | "Personal";
+  category: "Homework" | "Project" | "Exam" | "Announcement" | "Holiday" | "Vacation" | "Attendance" | "Personal";
+  origin?: RecordOrigin;
+  attendanceStatus?: "Present" | "Absent";
 }
 
 export interface PageCapture {
@@ -63,6 +78,7 @@ export interface PageCapture {
   capturedAt: string;
   text: string;
   links: Array<{ text: string; href: string; ariaLabel: string }>;
+  studentName?: string;
   homeworkItems?: Array<{
     subject: string;
     description: string;
@@ -87,6 +103,15 @@ export interface PageCapture {
     content: string;
     postedAt?: string;
   }>;
+  academicCalendarItems?: Array<{
+    date: string;
+    title: string;
+  }>;
+  attendanceItems?: Array<{
+    month: string;
+    day: number;
+    status: "Present" | "Absent";
+  }>;
   noticeDiagnostics?: {
     sectionCount: number;
     headingCount: number;
@@ -108,6 +133,7 @@ export interface SyncStatus {
 }
 
 export interface HubData {
+  studentName?: string;
   assignments: Assignment[];
   messages: TeacherMessage[];
   announcements: Announcement[];

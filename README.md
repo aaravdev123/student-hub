@@ -1,60 +1,69 @@
 # Student Hub
 
-Student Hub is a local-first React application and Manifest V3 browser-extension prototype. It keeps homework, teacher messages, notices, and calendar entries in the current browser profile. It does not use a remote database or send school records to an AI service.
+Student Hub is a local-first desktop browser extension for organizing School Canvas homework, teacher messages, notices, and calendar entries. Records stay in the browser profile; there are no student accounts, remote database, or cloud AI requests.
 
 Dark mode is the default for new and existing profiles until a student explicitly chooses a theme in Settings. The dark palette uses brighter body text and larger notice, message, and homework descriptions for readability.
 
-## Run the web app
+## Distribute the desktop extension
 
 ```sh
 npm install
-npm run dev
+npm run package:extension
 ```
 
-Open the local address printed by Vite. The web app works in Safari, but School Canvas sync is available only from the installed extension.
+This creates `student-hub-extension.zip` and places a downloadable copy next to the setup guide in `dist/`. The guide is included in the site build as `dist/guide.html`; run the packaging command before publishing the site so its download link is present. The extension is not published in the Chrome Web Store.
 
-## Build and install the extension
+This is a desktop extension for Chrome and Chromium-based browsers. Most phone browsers do not support Chrome extensions, so this direction does not provide a phone app. An authorized School Canvas API or a separate mobile integration would be needed for that.
+
+For local development/testing only:
 
 ```sh
 npm run build
 ```
 
-For Chrome or a Chromium-based browser:
+To install from the downloaded ZIP in Chrome or Microsoft Edge:
 
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Choose **Load unpacked** and select the generated `dist/` folder.
+1. Extract the downloaded ZIP to a folder.
+2. Open `chrome://extensions` in Chrome or `edge://extensions` in Edge.
+3. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder containing `manifest.json`.
 4. Sign in to School Canvas normally in the same browser.
-5. Open Student Hub from the extension button. It automatically starts a sync when opened; you can also select **Sync** to run one manually.
+5. Open Student Hub from the browser’s extensions menu and select **Update now**.
 
-The extension uses an inactive temporary tab to visit the observed homework, messaging, announcement, and notice pages, then reads rendered page text. It skips unrelated routes such as the new-message composition page and follows pagination only within supported academic pages. It schedules a sync every six hours by default; the interval can be changed in Settings. Sync requires the browser to be running and a valid School Canvas session in the same browser profile. The extension does not read passwords, cookies, or authentication tokens.
+The extension uses an inactive temporary tab to visit the observed homework, messaging, announcement, notice, Academic Calendar, and Attendance Report pages, then reads rendered page content. Calendar rows from the portal's currently displayed month are added as school events; the month-navigation links are not followed. Attendance `PR` and `AB` marks become Present/Absent calendar entries for the April-March academic year containing the sync date; Sundays and unmarked days are ignored. It skips unrelated routes such as the new-message composition page and follows pagination only within supported academic pages. It schedules a sync every six hours by default; the interval can be changed in Settings. Sync requires the browser to be running and a valid School Canvas session in the same browser profile. The extension does not read passwords, cookies, or authentication tokens.
 
-The extension stores captures and app data in extension-local storage. The standalone web app uses that same storage when opened as an extension page; when opened as a regular website, it uses that browser's local storage instead. The two storage areas are separate. Automatic-on-open sync is only available in the extension page; the standalone site does not have School Canvas access.
+The extension stores captures and app data in extension-local storage. A standalone web preview uses separate browser-local storage and cannot access School Canvas; it is for development only. Automatic-on-open sync is available in the extension page.
 
-## Safari status
+## Other browsers and phones
 
-The responsive web app can be opened in Safari. The extension has not been packaged or tested as a Safari app extension: Safari distribution requires a Safari Web Extension wrapper and a full Xcode installation/signing setup. The current environment has Command Line Tools but not the full Xcode toolchain, so Safari background sync is not yet installable from this source tree.
+Safari distribution requires a Safari Web Extension wrapper and a signed app; that has not been built. Most phone browsers do not support this extension.
 
 ## Data and extraction limitations
 
 - Student Hub starts with empty homework, message, and announcement lists. Existing locally saved sample records are filtered out when the app loads.
+- The signed-in School Canvas home page shows the student name in its welcome heading. Student Hub reads that visible name for the dashboard greeting and stores it with the other local captures.
 - A shared School Canvas snapshot revealed homework cards as `.an-title` date headers followed by `.an-con` entries. The extension uses those rendered DOM classes on `/User/Student/HomeWork` to capture subject, full visible description, posted date, due date, and visible attachment links. Extraction must still be checked in Chrome against the live signed-in page.
 - A second snapshot revealed messaging cards as `.ec-tab-menu` containers with teacher/message text in `.profile-div .ec-tab-topic` and timestamps in `.ec-tab-topic1`. The extension extracts visible teacher, message, and posted time; the markup did not establish a subject field or reliable unread state, so those remain unknown.
 - A teacher-specific conversation snapshot revealed the `TwcMessageDetails?StaffId=...` route. The extension extracts the visible message cards there and follows matching detail URLs exposed by message-page anchors or forms.
-- Student Hub extracts a trailing subject from message headers such as `Pooja Sahni Computer Science`, builds a cross-message teacher identity map, and groups subjectless messages from a known teacher into that teacher’s conversation. Messages from student senders in a teacher-specific conversation are associated through its `StaffId` reference and interleaved chronologically; unrelated names with no subject association remain in Student messages. Student replies are omitted from dashboard highlights, study materials, calendar events, and AI answers. Name and subject labels use distinct colors.
+- An Academic Calendar snapshot revealed `/User/Student/AcademicCalendar` with dated rows in `#myDataTable`; the extension extracts non-empty events from the currently displayed month and refreshes that capture on subsequent syncs. Events are labeled as exams, projects, holidays, vacations, or announcements based on their visible titles. Calendar-only events remain separate from AI context and the three-line study brief.
+- Student Hub extracts subjects from message headers, identifies any attached name as the teacher (without a teacher-name allowlist), and builds a cross-message identity map to group later subjectless messages. Recognized header subjects include academic subjects plus Faculty, Theatre, Counseling/Counselling, and related activities; explicit subject fields are accepted even when they are not in that list. Messages from student senders in a teacher-specific conversation are associated through its `StaffId` reference and interleaved chronologically; unrelated names with no subject association remain in Student messages. Student replies are omitted from dashboard highlights, study materials, calendar events, and AI answers. Name and subject labels use distinct colors.
+- Attendance marks captured from School Canvas appear in the calendar as P/A date markers and dated Present/Absent entries. Select a marked date to see its status; there is no separate Attendance page or summary.
 - Notice Board detail pages render notices in `section.bn`, with the title in `<b>`, body text in paragraphs, and a `Posted On` timestamp. The extension follows `Read More` links to `NoticeDetails?NoticeId=...`, preserves only that detail identifier, and extracts each notice from its detail page. Every sync scans at most the first ten linked notices in portal order. Notice details are deduplicated by `NoticeId`.
 - Homework routes are discovered from visible School Canvas links; supplied message, announcement, and notice-board routes are also checked.
 - Study-material notifications are identified from teacher messages. E-Content file listings are not yet extracted.
-- Attendance and report-card content is not collected. Their app sections remain empty until an authorized integration is validated.
+- Attendance marks are shown in the calendar; detailed attendance summaries and report-card content are not collected. The report-card section remains empty until an authorized integration is validated.
 - Read/unread state is not inferred.
 - Reminders use browser notifications while Student Hub is open; they are not guaranteed when the app or browser is closed.
-- The AI assistant is a local rule-based query helper, not a connected language model.
+- **HubQuery** uses a local Qwen model only to translate flexible English questions into a strict query schema. Python applies validated filters to actual saved records and formats the answer; the model does not generate facts. Common questions use deterministic rules without loading the model.
+- Start the local service with `npm run assistant:api`; it listens on `127.0.0.1:8765`. Install the dependencies with `python3 -m venv .venv` and `.venv/bin/python -m pip install -r student_notice_assistant/requirements.txt`. Keep the service running while using HubQuery. The quantized model (about 491 MB) downloads on the first flexible question. Questions and records go only to this local service, not to cloud AI.
+- If the extension says “Failed to fetch,” open a terminal in the project folder, start `npm run assistant:api`, then select **Check connection** in AI Assistant. The standalone notice-assistant CLI remains a separate workflow.
+- The dashboard's three-line study brief is recalculated from saved/synced records after each sync. It prioritizes the nearest upcoming exam, SEA, SA1/SA2, or Review found in homework or teacher messages, then lists the next pending assignments; it does not invent dates.
 
 ## Checks
 
 ```sh
 npm test
 npm run build
+npm run package:extension
 ```
 # student-hub
 # student-hub

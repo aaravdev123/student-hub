@@ -14,6 +14,62 @@ describe("calendar event extraction and date updates", () => {
     ).toEqual(["2026-12-02"]);
   });
 
+  it("shows synchronized school calendar records as school events", () => {
+    const events = buildCalendarEvents({
+      assignments: [],
+      messages: [],
+      announcements: [],
+      events: [
+        {
+          id: "school-calendar-1",
+          title: "PREBOARD 1 FOR GRADE 12",
+          date: "2026-12-01",
+          category: "Exam",
+          origin: "synced",
+        },
+        {
+          id: "school-calendar-2",
+          title: "CHRISTMAS VACATIONS",
+          date: "2026-12-24",
+          category: "Vacation",
+          origin: "synced",
+        },
+        {
+          id: "attendance-1",
+          title: "Absent",
+          date: "2026-12-02",
+          category: "Attendance",
+          origin: "synced",
+          attendanceStatus: "Absent",
+        },
+      ],
+    });
+
+    expect(events).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        title: "PREBOARD 1 FOR GRADE 12",
+        date: "2026-12-01",
+        type: "Exam",
+        source: "school",
+        sourceLabel: "School calendar",
+      }),
+      expect.objectContaining({
+        title: "CHRISTMAS VACATIONS",
+        date: "2026-12-24",
+        type: "Vacation",
+        source: "school",
+      }),
+      expect.objectContaining({
+        title: "Absent",
+        date: "2026-12-02",
+        type: "Attendance",
+        source: "attendance",
+        sourceLabel: "School attendance",
+        attendanceStatus: "Absent",
+      }),
+    ]));
+  });
+
   it("adds homeworks and exams from both teacher messages and notices/announcements", () => {
     const messages: TeacherMessage[] = [
       {
@@ -86,7 +142,7 @@ describe("calendar event extraction and date updates", () => {
       date: "2026-12-10",
     });
     expect(events.find((item) => item.title.includes("Holiday"))).toMatchObject({
-      type: "Announcement",
+      type: "Holiday",
       date: "2026-11-21",
     });
   });
@@ -195,6 +251,42 @@ describe("calendar event extraction and date updates", () => {
       updatedFromPrevious: true,
     });
     expect(events.filter((item) => item.date === "2026-11-21")).toHaveLength(1);
+  });
+
+  it("moves an updated school-calendar event off its old date and retains the teacher message", () => {
+    const updateMessage: TeacherMessage = {
+      id: "msg-rescheduled-exam",
+      sender: "Anu S Nair",
+      teacher: "Anu S Nair",
+      subject: "Mathematics",
+      content: "Mathematics Periodic Test 2 has been rescheduled from 05/12/2026 to 02/12/2026.",
+      postedAt: "2026-11-28T10:00:00",
+      category: "Schedule change",
+      origin: "synced",
+    };
+    const events = buildCalendarEvents({
+      assignments: [],
+      messages: [updateMessage],
+      announcements: [],
+      events: [{
+        id: "school-exam",
+        title: "Mathematics Periodic Test 2",
+        date: "2026-12-05",
+        category: "Exam",
+        origin: "synced",
+      }],
+    });
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      date: "2026-12-02",
+      type: "Exam",
+      source: "school",
+      updatedFromPrevious: true,
+      sourceLabel: "School calendar · Updated via message",
+      updateMessage: { id: updateMessage.id, content: updateMessage.content },
+    });
+    expect(events.some((item) => item.date === "2026-12-05")).toBe(false);
   });
 
   it("keeps distinct exercises in the same subject separate", () => {
