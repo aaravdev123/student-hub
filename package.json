@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "package:extension": "npm run build && cd dist && zip -r -X ../student-hub-extension.zip . -x 'student-hub-extension.zip' && cd .. && cp student-hub-extension.zip public/student-hub-extension.zip && cp student-hub-extension.zip dist/student-hub-extension.zip",
+    "package:extension": "npm run build && cp public/guide.html dist/index.html && cd dist && zip -r -X ../student-hub-extension.zip . -x 'student-hub-extension.zip' && cd .. && cp student-hub-extension.zip public/student-hub-extension.zip && cp student-hub-extension.zip dist/student-hub-extension.zip && mkdir -p docs && cp public/guide.html docs/index.html && cp student-hub-extension.zip docs/student-hub-extension.zip",
     "test": "vitest run",
     "assistant:api": ".venv/bin/python -m student_notice_assistant.api",
     "preview": "vite preview"

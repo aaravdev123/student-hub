@@ -11,11 +11,13 @@ npm install
 npm run package:extension
 ```
 
-This creates `student-hub-extension.zip` and places a downloadable copy next to the setup guide in `dist/`. The guide is included in the site build as `dist/guide.html`; run the packaging command before publishing the site so its download link is present. The extension is not published in the Chrome Web Store.
+This creates `student-hub-extension.zip` and places the guide and a downloadable copy in `docs/` for GitHub Pages. It also copies the guide to `dist/index.html` for the site build. The extension is not published in the Chrome Web Store.
+
+To publish without a GitHub Actions workflow, commit and push the generated `docs/` folder. In the repository settings, open **Pages**, choose **Deploy from a branch**, select `main` and `/docs`, then save. The project site is `https://aaravdev123.github.io/student-hub/`.
 
 This is a desktop extension for Chrome and Chromium-based browsers. Most phone browsers do not support Chrome extensions, so this direction does not provide a phone app. An authorized School Canvas API or a separate mobile integration would be needed for that.
 
-For local development/testing only:
+For local development/testing only, `npm run dev` continues to open the Student Hub app:
 
 ```sh
 npm run build

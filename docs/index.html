@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101827">
+    <meta name="description" content="Download and install the Student Hub browser extension for School Canvas.">
+    <title>Get started with Student Hub</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #172033;
+        background: #f5f7fb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+
+      body { margin: 0; line-height: 1.6; }
+
+      a { color: #4e55ce; }
+
+      .wrap { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+      .topbar { height: 74px; display: flex; align-items: center; justify-content: space-between; }
+
+      .brand { display: inline-flex; gap: 11px; align-items: center; color: #172033; text-decoration: none; font-weight: 800; letter-spacing: -.03em; }
+
+      .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; color: white; background: #5b61d6; font-size: 13px; letter-spacing: .02em; }
+
+      .top-link { color: #414d64; font-size: 14px; font-weight: 650; text-decoration: none; }
+
+      .hero { position: relative; overflow: hidden; padding: 72px 64px; border-radius: 28px; color: white; background: radial-gradient(circle at 85% 15%, #777ee9 0, transparent 31%), linear-gradient(120deg, #17233a, #252b55 72%, #393d83); box-shadow: 0 24px 60px #25315b26; }
+
+      .hero::after { position: absolute; width: 360px; height: 360px; right: 7%; bottom: -250px; border: 1px solid #ffffff25; border-radius: 50%; content: ""; box-shadow: 0 0 0 35px #ffffff08, 0 0 0 72px #ffffff06; }
+
+      .eyebrow { margin: 0 0 14px; color: #cdd1ff; font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+
+      h1 { max-width: 720px; margin: 0; font-size: clamp(38px, 6vw, 64px); line-height: 1.04; letter-spacing: -.055em; }
+
+      .hero-copy { max-width: 590px; margin: 20px 0 28px; color: #e0e5f3; font-size: 17px; }
+
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+      .button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: 0 19px; border: 1px solid transparent; border-radius: 13px; font: inherit; font-weight: 750; text-decoration: none; transition: transform .15s ease, background .15s ease; }
+
+      .button:hover { transform: translateY(-1px); }
+
+      .button-light { color: #272c65; background: white; }
+
+      .button-outline { border-color: #ffffff5c; color: white; background: #ffffff0c; }
+
+      .hero-note { position: relative; z-index: 1; margin: 18px 0 0; color: #d3d9ed; font-size: 13px; }
+
+      main { padding: 46px 0 70px; }
+
+      .section-heading { max-width: 680px; margin-bottom: 22px; }
+
+      .section-heading h2 { margin: 0; font-size: clamp(25px, 4vw, 34px); line-height: 1.2; letter-spacing: -.04em; }
+
+      .section-heading p { margin: 8px 0 0; color: #667187; }
+
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+      .step, .browser-card, .info-card { padding: 23px; border: 1px solid #e3e7f0; border-radius: 18px; background: white; box-shadow: 0 8px 22px #24304d08; }
+
+      .step-number { width: 34px; height: 34px; display: grid; place-items: center; margin-bottom: 16px; border-radius: 11px; color: #4e55ce; background: #eff0ff; font-size: 14px; font-weight: 800; }
+
+      .step h3, .browser-card h3, .info-card h3 { margin: 0 0 7px; font-size: 17px; letter-spacing: -.02em; }
+
+      .step p, .browser-card p, .info-card p { margin: 0; color: #667187; font-size: 14px; }
+
+      .browser-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+
+      .browser-card ol { margin: 15px 0 0; padding-left: 21px; color: #39445b; font-size: 14px; }
+
+      .browser-card li { padding: 0 0 8px 3px; }
+
+      .browser-card li:last-child { padding-bottom: 0; }
+
+      .browser-card code { padding: 3px 6px; border-radius: 6px; color: #343c89; background: #f0f1ff; font-size: 12px; overflow-wrap: anywhere; }
+
+      .text-link { display: inline-block; margin-top: 15px; font-size: 14px; font-weight: 700; text-decoration: none; }
+
+      .details { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; margin-top: 42px; }
+
+      .info-card ul { margin: 12px 0 0; padding-left: 19px; color: #667187; font-size: 14px; }
+
+      .info-card li { padding: 3px 0; }
+
+      .notice { margin-top: 16px; padding: 14px 16px; border: 1px solid #e5e7fb; border-radius: 13px; color: #515c76; background: #f0f1ff; font-size: 13px; }
+
+      footer { padding: 23px 0 30px; border-top: 1px solid #e4e8f0; color: #748096; font-size: 13px; }
+
+      .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+
+      footer a { color: #5963c5; text-decoration: none; }
+
+      @media (max-width: 760px) {
+        .wrap { width: min(100% - 28px, 560px); }
+        .topbar { height: 64px; }
+        .top-link { font-size: 12px; }
+        .hero { padding: 43px 25px; border-radius: 22px; }
+        .hero-copy { font-size: 15px; }
+        main { padding-top: 34px; }
+        .steps, .browser-grid, .details { grid-template-columns: 1fr; }
+        .step, .browser-card, .info-card { padding: 20px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="wrap topbar">
+      <a class="brand" href="./guide.html" aria-label="Student Hub getting started">
+        <span class="brand-mark" aria-hidden="true">SH</span>
+        <span>Student Hub</span>
+      </a>
+      <a class="top-link" href="https://student.schoolcanvas.com/" target="_blank" rel="noreferrer">Open School Canvas ↗</a>
+    </header>
+
+    <section class="wrap hero" aria-labelledby="page-title">
+      <p class="eyebrow">A simple guide for students</p>
+      <h1 id="page-title">Your schoolwork, in one place.</h1>
+      <p class="hero-copy">Download Student Hub, add it to Chrome or Edge, then open it while you’re signed in to School Canvas.</p>
+      <div class="actions">
+        <a class="button button-light" href="./student-hub-extension.zip" download>Download Student Hub <span aria-hidden="true">&nbsp;↓</span></a>
+        <a class="button button-outline" href="#install">See installation steps</a>
+      </div>
+      <p class="hero-note">For desktop Chrome and Microsoft Edge. The extension is not listed in an extension store yet.</p>
+    </section>
+
+    <main class="wrap">
+      <section aria-labelledby="start-heading">
+        <div class="section-heading">
+          <h2 id="start-heading">Start in three steps</h2>
+          <p>Keep the downloaded folder on your computer. You only need to install Student Hub once.</p>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <span class="step-number">1</span>
+            <h3>Download the file</h3>
+            <p>Choose “Download Student Hub” above and save the ZIP file somewhere easy to find, like Downloads.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">2</span>
+            <h3>Unzip the folder</h3>
+            <p>Open the downloaded ZIP and extract it. Keep the new Student Hub folder in a safe place; don’t select the ZIP itself during installation.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">3</span>
+            <h3>Add it to your browser</h3>
+            <p>Follow the Chrome or Edge instructions below and select the extracted folder when asked.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="install" aria-labelledby="install-heading" style="margin-top: 46px;">
+        <div class="section-heading">
+          <h2 id="install-heading">Install in your browser</h2>
+          <p>Choose the browser you use for School Canvas.</p>
+        </div>
+        <div class="browser-grid">
+          <article class="browser-card">
+            <h3>Google Chrome</h3>
+            <ol>
+              <li>In Chrome’s address bar, open <code>chrome://extensions</code>.</li>
+              <li>Turn on <strong>Developer mode</strong>.</li>
+              <li>Select <strong>Load unpacked</strong>.</li>
+              <li>Choose the extracted Student Hub folder that contains <code>manifest.json</code>.</li>
+            </ol>
+            <a class="text-link" href="https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked" target="_blank" rel="noreferrer">Chrome’s installation help ↗</a>
+          </article>
+          <article class="browser-card">
+            <h3>Microsoft Edge</h3>
+            <ol>
+              <li>In Edge’s address bar, open <code>edge://extensions</code>.</li>
+              <li>Turn on <strong>Developer mode</strong>.</li>
+              <li>Select <strong>Load unpacked</strong>.</li>
+              <li>Choose the extracted Student Hub folder that contains <code>manifest.json</code>.</li>
+            </ol>
+            <a class="text-link" href="https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading" target="_blank" rel="noreferrer">Edge’s installation help ↗</a>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="use-heading" style="margin-top: 46px;">
+        <div class="section-heading">
+          <h2 id="use-heading">Open Student Hub and update your work</h2>
+          <p>Student Hub uses the School Canvas session already open in the same browser. It never asks for your School Canvas password.</p>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <span class="step-number">1</span>
+            <h3>Sign in as usual</h3>
+            <p>Open <a href="https://student.schoolcanvas.com/" target="_blank" rel="noreferrer">School Canvas</a> in the browser where you installed Student Hub and sign in normally.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">2</span>
+            <h3>Open the extension</h3>
+            <p>Select the Student Hub icon near the browser address bar. If you don’t see it, open the extensions menu and pin Student Hub.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">3</span>
+            <h3>Update from School Canvas</h3>
+            <p>Choose <strong>Update now</strong> in Student Hub. Your homework, teacher messages, notices, and available calendar information will appear as they’re found.</p>
+          </article>
+        </div>
+        <div class="notice"><strong>Privacy:</strong> Your saved Student Hub information stays in this browser profile on your device. Sign in only on the official School Canvas site.</div>
+      </section>
+
+      <section class="details" aria-label="More help">
+        <article class="info-card">
+          <h3>Something didn’t work?</h3>
+          <ul>
+            <li>Check that you selected the extracted folder, not the ZIP file.</li>
+            <li>Make sure School Canvas is signed in using the same browser.</li>
+            <li>Open Student Hub again and choose <strong>Update now</strong>.</li>
+          </ul>
+        </article>
+        <article class="info-card">
+          <h3>Useful links</h3>
+          <p><a href="https://student.schoolcanvas.com/" target="_blank" rel="noreferrer">School Canvas sign-in ↗</a></p>
+          <p style="margin-top: 8px;"><a href="https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked" target="_blank" rel="noreferrer">Chrome help ↗</a></p>
+          <p style="margin-top: 8px;"><a href="https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading" target="_blank" rel="noreferrer">Edge help ↗</a></p>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-row">
+        <span>Student Hub · A simple home for schoolwork</span>
+        <a href="#page-title">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>
