@@ -131,7 +131,6 @@ async function acceptPage(capture, tabId) {
   const messageDetails = (capture.links || [])
     .map((link) => link.href)
     .filter((href) => /\/user\/student\/twcmessagedetails\/?$/i.test(new URL(href).pathname));
-  const isNoticeListPage = /\/user\/student\/(?:receivedsms|noticeboard)\/?$/i.test(new URL(capture.url).pathname);
   const noticeCandidates = (capture.links || [])
     .map((link) => link.href)
     .filter((href) => /\/user\/student\/noticedetails\/?$/i.test(new URL(href).pathname));
@@ -147,7 +146,6 @@ async function acceptPage(capture, tabId) {
   for (const href of [...pagination, ...messageDetails, ...noticeDetails]) {
     if (!visited.has(href) && !queue.includes(href) && isSupportedAcademicPath(href)) queue.push(href);
   }
-  const noticeListCaptured = state.noticeListCaptured || isNoticeListPage;
   const noticeDetailLinksQueued = (state.noticeDetailLinksQueued || 0) + noticeDetails.length;
   const next = queue.shift();
   if (next) {
@@ -160,7 +158,6 @@ async function acceptPage(capture, tabId) {
         status: "syncing",
         currentUrl: next,
         pageStartedAt: new Date().toISOString(),
-        noticeListCaptured,
         noticeDetailLinksQueued,
       },
     });
@@ -178,7 +175,6 @@ async function acceptPage(capture, tabId) {
       status: "complete",
       error: null,
       completedAt: new Date().toISOString(),
-      noticeListCaptured,
       noticeDetailLinksQueued,
     },
   });
