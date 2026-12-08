@@ -116,6 +116,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .main-area { flex: 1; min-width: 0; }
 .topbar { height: 66px; padding: 0 42px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: var(--surface); }
 .breadcrumb { display: flex; align-items: center; gap: 9px; font-size: 11px; color: #99a2b1; }
+.breadcrumb-brand { display: inline-flex; align-items: center; gap: 5px; }
+.breadcrumb-brand svg { color: #858bf0; }
 .breadcrumb strong { color: var(--text); font-weight: 650; }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
 .current-date { color: var(--muted); font-size: 11px; }

@@ -5,7 +5,7 @@ import type {
   PageCapture,
   TeacherMessage,
 } from "../types";
-import { classifyMessage, hasAssignmentAndDeadline } from "./classify";
+import { classifyMessage } from "./classify";
 
 const SUBJECTS = [
   "Computer Science",
@@ -539,13 +539,11 @@ export function parseCaptures(captures: PageCapture[]): {
   messages: TeacherMessage[];
   announcements: Announcement[];
   events: CalendarEvent[];
-  taskSuggestions: Array<{ message: TeacherMessage; suggested: boolean }>;
 } {
   const assignments = new Map<string, Assignment>();
   const messages = new Map<string, TeacherMessage>();
   const announcements = new Map<string, Announcement>();
   const events = new Map<string, CalendarEvent>();
-  const taskSuggestions: Array<{ message: TeacherMessage; suggested: boolean }> = [];
   const rawMessages = captures.map((capture) => ({
     capture,
     messages: extractMessages(capture),
@@ -625,10 +623,6 @@ export function parseCaptures(captures: PageCapture[]): {
     }
   }
 
-  for (const message of messages.values()) {
-    taskSuggestions.push({ message, suggested: hasAssignmentAndDeadline(message.content) });
-  }
-
   for (const capture of captures) {
     for (const item of extractAssignments(capture)) assignments.set(item.id, item);
     for (const item of extractAnnouncements(capture)) announcements.set(item.id, item);
@@ -641,6 +635,5 @@ export function parseCaptures(captures: PageCapture[]): {
     messages: [...messages.values()],
     announcements: [...announcements.values()],
     events: [...events.values()],
-    taskSuggestions,
   };
 }

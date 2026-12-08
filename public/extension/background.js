@@ -86,7 +86,6 @@ async function startSync() {
       currentUrl: ROOT,
       status: "loading",
       error: null,
-      noticeListCaptured: false,
       noticeDetailLinksQueued: 0,
     },
   });
@@ -244,7 +243,6 @@ async function storeCapture(capture) {
     announcementItems: item.announcementItems ?? [],
     academicCalendarItems: item.academicCalendarItems ?? [],
     attendanceItems: item.attendanceItems ?? [],
-    noticeDiagnostics: item.noticeDiagnostics ?? null,
     studentName: item.studentName ?? null,
   });
   const key = fingerprint(capture);

@@ -112,11 +112,6 @@ export interface PageCapture {
     day: number;
     status: "Present" | "Absent";
   }>;
-  noticeDiagnostics?: {
-    sectionCount: number;
-    headingCount: number;
-    extractedCount: number;
-  };
 }
 
 export interface AssignmentAttachment {

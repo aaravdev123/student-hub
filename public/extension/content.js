@@ -338,14 +338,6 @@ function capturePage() {
   const attendanceText = !isRoot && ATTENDANCE_PATH.test(path)
     ? document.querySelector("#tblData")?.innerText || bodyText
     : "";
-  const noticeDiagnostics = !isRoot && /noticeboard|noticedetails/i.test(path)
-    ? {
-        sectionCount: document.querySelectorAll(".bn").length,
-        headingCount: Array.from(document.querySelectorAll("h3"))
-          .filter((heading) => /^Notice Details$/i.test((heading.textContent || "").trim())).length,
-        extractedCount: announcementItems?.length || 0,
-      }
-    : undefined;
   const text = isRoot || requiresSignIn
     ? ""
     : homeworkItems?.length
@@ -378,7 +370,6 @@ function capturePage() {
       announcementItems,
       academicCalendarItems,
       attendanceItems,
-      noticeDiagnostics,
     },
   });
 }
