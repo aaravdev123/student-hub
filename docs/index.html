@@ -81,9 +81,7 @@
 
       .browser-card li:last-child { padding-bottom: 0; }
 
-      code { padding: 3px 6px; border-radius: 6px; color: #343c89; background: #f0f1ff; font-size: 12px; overflow-wrap: anywhere; }
-
-      .step pre { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; color: #343c89; background: #f0f1ff; font-size: 12px; line-height: 1.5; overflow-x: auto; }
+      .browser-card code { padding: 3px 6px; border-radius: 6px; color: #343c89; background: #f0f1ff; font-size: 12px; overflow-wrap: anywhere; }
 
       .text-link { display: inline-block; margin-top: 15px; font-size: 14px; font-weight: 700; text-decoration: none; }
 
@@ -115,7 +113,7 @@
   </head>
   <body>
     <header class="wrap topbar">
-      <a class="brand" href="./" aria-label="Student Hub getting started">
+      <a class="brand" href="./guide.html" aria-label="Student Hub getting started">
         <span class="brand-mark" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-graduation-cap"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"></path><path d="M22 10v6"></path><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"></path></svg></span>
         <span>Student Hub</span>
       </a>
@@ -130,7 +128,7 @@
         <a class="button button-light" href="./student-hub-extension.zip" download>Download Student Hub <span aria-hidden="true">&nbsp;↓</span></a>
         <a class="button button-outline" href="#install">See installation steps</a>
       </div>
-      <p class="hero-note">For desktop Chrome and Microsoft Edge.</p>
+      <p class="hero-note">For desktop Chrome and Microsoft Edge. The extension is not listed in an extension store yet.</p>
     </section>
 
     <main class="wrap">
@@ -210,33 +208,6 @@
           </article>
         </div>
         <div class="notice"><strong>Privacy:</strong> Your saved Student Hub information stays in this browser profile on your device. Sign in only on the official School Canvas site.</div>
-      </section>
-
-      <section id="ai-assistant" aria-labelledby="assistant-heading" style="margin-top: 46px;">
-        <div class="section-heading">
-          <h2 id="assistant-heading">Start the AI Assistant (optional)</h2>
-          <p>Run the local helper in your Student Hub project folder so the AI Assistant tab can answer questions from your saved schoolwork.</p>
-        </div>
-        <div class="steps">
-          <article class="step">
-            <span class="step-number">1</span>
-            <h3>Install Python dependencies once</h3>
-            <p>From the project folder, create the virtual environment and install the helper packages:</p>
-            <pre><code>python3 -m venv .venv
-.venv/bin/python -m pip install -r student_notice_assistant/requirements.txt</code></pre>
-          </article>
-          <article class="step">
-            <span class="step-number">2</span>
-            <h3>Start the local helper</h3>
-            <p>Run this command and keep the terminal window open while using AI Assistant:</p>
-            <pre><code>npm run assistant:api</code></pre>
-          </article>
-          <article class="step">
-            <span class="step-number">3</span>
-            <h3>Check connection</h3>
-            <p>Open <strong>AI Assistant</strong> in Student Hub and select <strong>Check availability</strong>. It connects locally to <code>127.0.0.1:8765</code>.</p>
-          </article>
-        </div>
       </section>
 
       <section class="details" aria-label="More help">

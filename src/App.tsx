@@ -131,7 +131,7 @@ function priority(assignment: Assignment) {
 }
 
 function originLabel(origin: Assignment["origin"]) {
-  return origin === "synced" ? "School Canvas" : "Added by you";
+  return origin === "synced" ? "School Canvas" : origin === "sample" ? "Example" : "Added by you";
 }
 
 function App() {
@@ -297,6 +297,7 @@ function App() {
   const overdue = assignments.filter((item) => priority(item) === "overdue");
   const completed = assignments.filter((item) => item.status === "completed");
   const progress = assignments.length ? Math.round((completed.length / assignments.length) * 100) : 0;
+  const demoMode = [...assignments, ...messages, ...announcements].some((item) => item.origin === "sample");
   const completedSyncAt = data.syncStatus?.status === "complete" ? data.syncStatus.completedAt ?? "" : "";
   const showSyncConfirmation = Boolean(completedSyncAt && completedSyncAt !== dismissedSyncAt);
   const syncedCounts = {
@@ -537,6 +538,10 @@ function App() {
     }
   }
 
+  const addExampleAction = (item: Assignment) => (
+    <button className="icon-button" title="Edit assignment" onClick={() => openAssignment(item)}><MoreHorizontal size={18} /></button>
+  );
+
   const assignmentCard = (item: Assignment) => {
     const level = priority(item);
     return (
@@ -563,7 +568,7 @@ function App() {
         </div>
         <div className="card-actions">
           {item.originalUrl && <a className="icon-button" href={item.originalUrl} target="_blank" rel="noreferrer" title="Open original School Canvas page"><ArrowUpRight size={17} /></a>}
-          <button className="icon-button" title="Edit assignment" onClick={() => openAssignment(item)}><MoreHorizontal size={18} /></button>
+          {addExampleAction(item)}
         </div>
       </article>
     );
@@ -581,7 +586,7 @@ function App() {
           </div>
           <p>{message.content}</p>
           <div className="message-footer">
-            <span>{formatDateTime(message.postedAt)}{message.origin === "manual" ? " · Added by you" : " · Synced"}</span>
+            <span>{formatDateTime(message.postedAt)}{message.origin === "sample" ? " · Sample" : message.origin === "manual" ? " · Added by you" : " · Synced"}</span>
             {message.readState && <span className={`read-state ${message.readState}`}>{message.readState}</span>}
             {message.originalUrl && <a href={message.originalUrl} target="_blank" rel="noreferrer">Open original <ArrowUpRight size={13} /></a>}
             {canOfferTask && <button className="text-button" onClick={() => createFromMessage(message)}>Create homework</button>}
@@ -652,17 +657,19 @@ function App() {
         </header>
 
         <div className="page-content">
-          {(syncError || data.syncStatus?.error || showSyncConfirmation) && (
+          {(demoMode || syncError || data.syncStatus?.error || showSyncConfirmation) && (
             <div
-              className={`notice-banner ${syncError || data.syncStatus?.error ? "error-banner" : "success-banner"}`}
-              role={syncError || data.syncStatus?.error ? "alert" : "status"}
+              className={`notice-banner ${syncError || data.syncStatus?.error ? "error-banner" : showSyncConfirmation ? "success-banner" : ""}`}
+              role={showSyncConfirmation && !syncError && !data.syncStatus?.error ? "status" : "alert"}
             >
               {syncError || data.syncStatus?.error
                 ? <><CircleHelp size={17} /><span>{syncError || "Could not update School Canvas. Check that you are signed in, then try again."}</span></>
-                : <><CheckCircle2 size={17} /><span>School Canvas updated. We found {syncedCounts.assignments} homework {syncedCounts.assignments === 1 ? "assignment" : "assignments"}, {syncedCounts.messages} {syncedCounts.messages === 1 ? "message" : "messages"}, and {syncedCounts.announcements} {syncedCounts.announcements === 1 ? "notice" : "notices"}.{syncedCounts.announcements === 0 ? noticeBoardWasOpened
-                  ? " The Notice Board was checked, but no notices were found."
-                  : " We couldn't open the Notice Board. Check that you're signed in and try again."
-                  : ""}</span></>}
+                : showSyncConfirmation
+                  ? <><CheckCircle2 size={17} /><span>School Canvas updated. We found {syncedCounts.assignments} homework {syncedCounts.assignments === 1 ? "assignment" : "assignments"}, {syncedCounts.messages} {syncedCounts.messages === 1 ? "message" : "messages"}, and {syncedCounts.announcements} {syncedCounts.announcements === 1 ? "notice" : "notices"}.{syncedCounts.announcements === 0 ? noticeBoardWasOpened
+                    ? " The Notice Board was checked, but no notices were found."
+                    : " We couldn't open the Notice Board. Check that you're signed in and try again."
+                    : ""}</span></>
+                  : <><Sparkles size={16} /><span>Preview examples are marked <b>Example</b>; they do not come from your School Canvas account.</span></>}
               <button
                 onClick={() => {
                   setSyncError("");
@@ -674,7 +681,7 @@ function App() {
           )}
 
           <div className="page-heading">
-            <div><div className="eyebrow">{view === "Dashboard" ? dateNow : "STUDENT WORKSPACE"}</div><h1>{viewLabel(view)}{view === "Dashboard" && <span className="heading-period">, {data.studentName || "student"}</span>}</h1><p>{viewDescription(view)}</p></div>
+            <div><div className="eyebrow">{view === "Dashboard" ? dateNow : "STUDENT WORKSPACE"}</div><h1>{viewLabel(view)}{view === "Dashboard" && <span className="heading-period">, student</span>}</h1><p>{viewDescription(view)}</p></div>
             {(view === "Homework" || view === "Calendar") && (
               <div className="heading-actions">
                 {view === "Homework" && <button className="button subtle" onClick={completeAllAssignments} disabled={!assignments.some((item) => item.status !== "completed")}><CheckCircle2 size={15} />Mark all complete</button>}

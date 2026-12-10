@@ -4,7 +4,6 @@ const SYNC_KEY = "studentHubSync";
 const CAPTURES_KEY = "studentHubCaptures";
 const RECENT_NOTICE_LIMIT = 10;
 const KNOWN_PATHS = [
-  "/Institute/Welcome",
   "/User/Student/TwcMessages",
   "/User/Student/ReceivedSms",
   "/User/Student/NoticeBoard",
@@ -13,14 +12,13 @@ const KNOWN_PATHS = [
   "/User/Student/AttendanceReport",
 ];
 const PAGINATION_LINK = /^(next|more|older|newer|page\s*\d+|»|›)$/i;
-
 const SUPPORTED_PATHS = [
-  /^\/user\/student\/homework\/?$/i,
   /^\/user\/student\/twcmessages\/?$/i,
   /^\/user\/student\/twcmessagedetails\/?$/i,
   /^\/user\/student\/receivedsms\/?$/i,
   /^\/user\/student\/noticeboard\/?$/i,
   /^\/user\/student\/noticedetails\/?$/i,
+  /^\/user\/student\/homework\/?$/i,
   /^\/user\/student\/academiccalendar\/?$/i,
   /^\/user\/student\/attendancereport\/?$/i,
 ];
@@ -133,6 +131,7 @@ async function acceptPage(capture, tabId) {
   const messageDetails = (capture.links || [])
     .map((link) => link.href)
     .filter((href) => /\/user\/student\/twcmessagedetails\/?$/i.test(new URL(href).pathname));
+  const isNoticeListPage = /\/user\/student\/(?:receivedsms|noticeboard)\/?$/i.test(new URL(capture.url).pathname);
   const noticeCandidates = (capture.links || [])
     .map((link) => link.href)
     .filter((href) => /\/user\/student\/noticedetails\/?$/i.test(new URL(href).pathname));
@@ -148,6 +147,7 @@ async function acceptPage(capture, tabId) {
   for (const href of [...pagination, ...messageDetails, ...noticeDetails]) {
     if (!visited.has(href) && !queue.includes(href) && isSupportedAcademicPath(href)) queue.push(href);
   }
+  const noticeListCaptured = state.noticeListCaptured || isNoticeListPage;
   const noticeDetailLinksQueued = (state.noticeDetailLinksQueued || 0) + noticeDetails.length;
   const next = queue.shift();
   if (next) {
@@ -160,6 +160,7 @@ async function acceptPage(capture, tabId) {
         status: "syncing",
         currentUrl: next,
         pageStartedAt: new Date().toISOString(),
+        noticeListCaptured,
         noticeDetailLinksQueued,
       },
     });
@@ -177,6 +178,7 @@ async function acceptPage(capture, tabId) {
       status: "complete",
       error: null,
       completedAt: new Date().toISOString(),
+      noticeListCaptured,
       noticeDetailLinksQueued,
     },
   });
@@ -208,15 +210,11 @@ function isSupportedAcademicPath(value) {
   }
 }
 
-function isWelcomePathname(pathname) {
-  return pathname === "/" || /^\/institute\/welcome\/?$/i.test(pathname);
-}
-
 function isAcademicPage(capture) {
   try {
     const url = new URL(capture.url, ROOT);
     return isSupportedAcademicPath(capture.url) ||
-      (url.origin === new URL(ROOT).origin && isWelcomePathname(url.pathname) && Boolean(capture.studentName));
+      (url.origin === new URL(ROOT).origin && url.pathname === "/" && Boolean(capture.studentName));
   } catch {
     return false;
   }
@@ -226,7 +224,7 @@ async function storeCapture(capture) {
   const result = await chrome.storage.local.get(CAPTURES_KEY);
   const captures = Array.isArray(result[CAPTURES_KEY]) ? result[CAPTURES_KEY] : [];
   const captureUrl = new URL(capture.url);
-  const isStudentHomeCapture = isWelcomePathname(captureUrl.pathname) && Boolean(capture.studentName);
+  const isStudentHomeCapture = captureUrl.pathname === "/" && Boolean(capture.studentName);
   const isReplaceableCapture = isStudentHomeCapture ||
     /\/user\/student\/(?:receivedsms|noticeboard|noticedetails|twcmessages|twcmessagedetails|academiccalendar|attendancereport)\/?$/i.test(captureUrl.pathname);
   if (isReplaceableCapture) {
