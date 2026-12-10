@@ -8,15 +8,15 @@ const SUBJECTS = [
   "Life Skills", "Counselling", "Counseling", "Theatre", "Theater", "Faculty",
   "Wellbeing", "Wellness", "Library", "Sports", "Drama", "Music", "Dance", "Art",
 ];
-const RELEVANT_LINK = /homework|home\s*work|assignment|diary|message|announcement|notice|calendar|attendance/i;
+const RELEVANT_LINK = /^/homework|home\s*work|assignment|diary|message|announcement|notice|calendar|attendance/i;
 const PAGINATION_LINK = /^(next|more|older|newer|page\s*\d+|»|›)$/i;
-const HOMEWORK_PATH = /\/user\/student\/homework\/?$/i;
-const MESSAGES_PATH = /\/user\/student\/twcmessages\/?$/i;
-const MESSAGE_DETAIL_PATH = /\/user\/student\/twcmessagedetails\/?$/i;
-const NOTICE_DETAIL_PATH = /\/user\/student\/noticedetails\/?$/i;
-const ACADEMIC_CALENDAR_PATH = /\/user\/student\/academiccalendar\/?$/i;
-const ATTENDANCE_PATH = /\/user\/student\/attendancereport\/?$/i;
-const WELCOME_PATH = /^\/(?:institute\/welcome)?\/?$/i;
+const HOMEWORK_PATH = /^/\/user\/student\/homework\/?$/i;
+const MESSAGES_PATH = /^/\/user\/student\/twcmessages\/?$/i;
+const MESSAGE_DETAIL_PATH = /^/\/user\/student\/twcmessagedetails\/?$/i;
+const NOTICE_DETAIL_PATH = /^/\/user\/student\/noticedetails\/?$/i;
+const ACADEMIC_CALENDAR_PATH = /^/\/user\/student\/academiccalendar\/?$/i;
+const ATTENDANCE_PATH = /^/\/user\/student\/attendancereport\/?$/i;
+const WELCOME_PATH = /^/\/user\/welcome\/?$/i;
 
 function pageLinks() {
   const anchors = Array.from(document.querySelectorAll("a[href]"));
