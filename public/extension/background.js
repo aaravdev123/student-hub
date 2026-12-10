@@ -13,14 +13,14 @@ const KNOWN_PATHS = [
   "/User/Student/AttendanceReport",
 ];
 const PAGINATION_LINK = /^(next|more|older|newer|page\s*\d+|»|›)$/i;
+
 const SUPPORTED_PATHS = [
-  /^\/institute\/welcome\/?$/i,
+  /^\/user\/student\/homework\/?$/i,
   /^\/user\/student\/twcmessages\/?$/i,
   /^\/user\/student\/twcmessagedetails\/?$/i,
   /^\/user\/student\/receivedsms\/?$/i,
   /^\/user\/student\/noticeboard\/?$/i,
   /^\/user\/student\/noticedetails\/?$/i,
-  /^\/user\/student\/homework\/?$/i,
   /^\/user\/student\/academiccalendar\/?$/i,
   /^\/user\/student\/attendancereport\/?$/i,
 ];
