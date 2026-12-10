@@ -674,7 +674,7 @@ function App() {
           )}
 
           <div className="page-heading">
-            <div><div className="eyebrow">{view === "Dashboard" ? dateNow : "STUDENT WORKSPACE"}</div><h1>{viewLabel(view)}{view === "Dashboard" && <span className="heading-period">, student</span>}</h1><p>{viewDescription(view)}</p></div>
+            <div><div className="eyebrow">{view === "Dashboard" ? dateNow : "STUDENT WORKSPACE"}</div><h1>{viewLabel(view)}{view === "Dashboard" && <span className="heading-period">, {data.studentName || "student"}</span>}</h1><p>{viewDescription(view)}</p></div>
             {(view === "Homework" || view === "Calendar") && (
               <div className="heading-actions">
                 {view === "Homework" && <button className="button subtle" onClick={completeAllAssignments} disabled={!assignments.some((item) => item.status !== "completed")}><CheckCircle2 size={15} />Mark all complete</button>}

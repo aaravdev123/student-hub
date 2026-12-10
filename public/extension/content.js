@@ -16,6 +16,7 @@ const MESSAGE_DETAIL_PATH = /\/user\/student\/twcmessagedetails\/?$/i;
 const NOTICE_DETAIL_PATH = /\/user\/student\/noticedetails\/?$/i;
 const ACADEMIC_CALENDAR_PATH = /\/user\/student\/academiccalendar\/?$/i;
 const ATTENDANCE_PATH = /\/user\/student\/attendancereport\/?$/i;
+const WELCOME_PATH = /^\/(?:institute\/welcome)?\/?$/i;
 
 function pageLinks() {
   const anchors = Array.from(document.querySelectorAll("a[href]"));
@@ -310,35 +311,35 @@ function hasVisibleLoginForm(bodyText) {
 
 function capturePage() {
   const path = location.pathname.toLowerCase();
-  const isRoot = path === "/";
+  const isWelcomePage = WELCOME_PATH.test(path);
   const bodyText = document.body?.innerText?.trim() || "";
   const relevantPath = /twcmessages|twcmessagedetails|receivedsms|noticeboard|noticedetails|homework|assignment|diary|academiccalendar|attendancereport/i.test(path);
   const likelyHomework = /\bdue\s*date\s*[:|-]/i.test(bodyText);
   const requiresSignIn = hasVisibleLoginForm(bodyText);
-  if (!isRoot && !relevantPath && !likelyHomework && !requiresSignIn) return;
-  const studentName = isRoot && !requiresSignIn ? extractStudentName() : undefined;
-  const homeworkItems = !isRoot && !requiresSignIn && HOMEWORK_PATH.test(path)
+  if (!isWelcomePage && !relevantPath && !likelyHomework && !requiresSignIn) return;
+  const studentName = isWelcomePage && !requiresSignIn ? extractStudentName() : undefined;
+  const homeworkItems = !isWelcomePage && !requiresSignIn && HOMEWORK_PATH.test(path)
     ? extractHomeworkItems()
     : undefined;
-  const messageItems = !isRoot && !requiresSignIn && (MESSAGES_PATH.test(path) || MESSAGE_DETAIL_PATH.test(path))
+  const messageItems = !isWelcomePage && !requiresSignIn && (MESSAGES_PATH.test(path) || MESSAGE_DETAIL_PATH.test(path))
     ? extractMessageItems()
     : undefined;
-  const messageThreadRefs = !isRoot && !requiresSignIn && MESSAGES_PATH.test(path)
+  const messageThreadRefs = !isWelcomePage && !requiresSignIn && MESSAGES_PATH.test(path)
     ? extractMessageThreadRefs()
     : undefined;
-  const announcementItems = !isRoot && !requiresSignIn && /noticeboard|receivedsms|noticedetails/i.test(path)
+  const announcementItems = !isWelcomePage && !requiresSignIn && /noticeboard|receivedsms|noticedetails/i.test(path)
     ? extractAnnouncementItems()
     : undefined;
-  const academicCalendarItems = !isRoot && !requiresSignIn && ACADEMIC_CALENDAR_PATH.test(path)
+  const academicCalendarItems = !isWelcomePage && !requiresSignIn && ACADEMIC_CALENDAR_PATH.test(path)
     ? extractAcademicCalendarItems()
     : undefined;
-  const attendanceItems = !isRoot && !requiresSignIn && ATTENDANCE_PATH.test(path)
+  const attendanceItems = !isWelcomePage && !requiresSignIn && ATTENDANCE_PATH.test(path)
     ? extractAttendanceItems()
     : undefined;
-  const attendanceText = !isRoot && ATTENDANCE_PATH.test(path)
+  const attendanceText = !isWelcomePage && ATTENDANCE_PATH.test(path)
     ? document.querySelector("#tblData")?.innerText || bodyText
     : "";
-  const text = isRoot || requiresSignIn
+  const text = isWelcomePage || requiresSignIn
     ? ""
     : homeworkItems?.length
       ? homeworkItems.map((item) =>
@@ -358,11 +359,11 @@ function capturePage() {
     type: PAGE_CAPTURED,
     capture: {
       url: sanitizeUrl(location.href),
-      title: isRoot ? "" : location.pathname,
+      title: isWelcomePage ? "" : location.pathname,
       capturedAt: new Date().toISOString(),
       studentName,
       text: text.slice(0, 50000),
-      links: isRoot || relevantPath ? pageLinks() : [],
+      links: isWelcomePage || relevantPath ? pageLinks() : [],
       requiresSignIn,
       homeworkItems,
       messageItems,

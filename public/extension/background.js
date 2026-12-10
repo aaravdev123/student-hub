@@ -4,6 +4,7 @@ const SYNC_KEY = "studentHubSync";
 const CAPTURES_KEY = "studentHubCaptures";
 const RECENT_NOTICE_LIMIT = 10;
 const KNOWN_PATHS = [
+  "/Institute/Welcome",
   "/User/Student/TwcMessages",
   "/User/Student/ReceivedSms",
   "/User/Student/NoticeBoard",
@@ -13,6 +14,7 @@ const KNOWN_PATHS = [
 ];
 const PAGINATION_LINK = /^(next|more|older|newer|page\s*\d+|»|›)$/i;
 const SUPPORTED_PATHS = [
+  /^\/institute\/welcome\/?$/i,
   /^\/user\/student\/twcmessages\/?$/i,
   /^\/user\/student\/twcmessagedetails\/?$/i,
   /^\/user\/student\/receivedsms\/?$/i,
@@ -206,11 +208,15 @@ function isSupportedAcademicPath(value) {
   }
 }
 
+function isWelcomePathname(pathname) {
+  return pathname === "/" || /^\/institute\/welcome\/?$/i.test(pathname);
+}
+
 function isAcademicPage(capture) {
   try {
     const url = new URL(capture.url, ROOT);
     return isSupportedAcademicPath(capture.url) ||
-      (url.origin === new URL(ROOT).origin && url.pathname === "/" && Boolean(capture.studentName));
+      (url.origin === new URL(ROOT).origin && isWelcomePathname(url.pathname) && Boolean(capture.studentName));
   } catch {
     return false;
   }
@@ -220,7 +226,7 @@ async function storeCapture(capture) {
   const result = await chrome.storage.local.get(CAPTURES_KEY);
   const captures = Array.isArray(result[CAPTURES_KEY]) ? result[CAPTURES_KEY] : [];
   const captureUrl = new URL(capture.url);
-  const isStudentHomeCapture = captureUrl.pathname === "/" && Boolean(capture.studentName);
+  const isStudentHomeCapture = isWelcomePathname(captureUrl.pathname) && Boolean(capture.studentName);
   const isReplaceableCapture = isStudentHomeCapture ||
     /\/user\/student\/(?:receivedsms|noticeboard|noticedetails|twcmessages|twcmessagedetails|academiccalendar|attendancereport)\/?$/i.test(captureUrl.pathname);
   if (isReplaceableCapture) {
